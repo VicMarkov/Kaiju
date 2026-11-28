@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -27,11 +28,13 @@ import com.example.kaiju.ui.screen.PantallaAlertas
 import com.example.kaiju.ui.screen.PantallaCatalogo
 import com.example.kaiju.ui.screen.PantallaDetalleProducto
 import com.example.kaiju.ui.screen.PantallaFormularioProducto
+import com.example.kaiju.ui.screen.PantallaGestionUsuarios
 import com.example.kaiju.ui.screen.PantallaLogin
 import com.example.kaiju.ui.screen.PantallaMovimiento
 import com.example.kaiju.viewmodel.InventarioViewModel
 import com.example.kaiju.viewmodel.SesionViewModel
 import com.example.kaiju.viewmodel.EasterEggViewModel
+import com.example.kaiju.viewmodel.UsuariosAdminViewModel
 import com.example.kaiju.ui.components.DialogoEasterEgg
 
 
@@ -46,16 +49,22 @@ fun AppNavHost() {
     val estadoEasterEgg by
     easterEggViewModel.estado.collectAsState()
 
+    val usuariosViewModel: UsuariosAdminViewModel = viewModel()
+
 
     val usuarioActivo by sesionViewModel.usuarioActivo.collectAsState()
+    val token by sesionViewModel.token.collectAsState()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val rutaActual = backStackEntry?.destination?.route
     val alertas by inventarioViewModel.alertas.collectAsState()
+
+    val esAdministrador = sesionViewModel.esAdministrador()
 
     val destinosMenu = buildList {
         add(Rutas.Catalogo.ruta)
         add(Rutas.Movimiento.ruta)
         if (sesionViewModel.puedeVerAlertas()) add(Rutas.Alertas.ruta)
+        if (esAdministrador) add(Rutas.Usuarios.ruta)
     }
 
     fun irA(destino: String) {
@@ -120,6 +129,16 @@ fun AppNavHost() {
                                 }
                             },
                             label = { Text("Alertas") }
+                        )
+                    }
+                    if (esAdministrador) {
+                        NavigationBarItem(
+                            selected = rutaActual == Rutas.Usuarios.ruta,
+                            onClick = { irA(Rutas.Usuarios.ruta) },
+                            icon = {
+                                Icon(Icons.Default.Person, contentDescription = null)
+                            },
+                            label = { Text("Usuarios") }
                         )
                     }
                 }
@@ -240,6 +259,14 @@ fun AppNavHost() {
                 PantallaAlertas(
                     inventarioViewModel = inventarioViewModel,
                     onProducto = { codigo -> navController.navigate(Rutas.Detalle.de(codigo)) }
+                )
+            }
+
+            composable(Rutas.Usuarios.ruta) {
+                PantallaGestionUsuarios(
+                    usuariosViewModel = usuariosViewModel,
+                    token = token,
+                    idAdministrador = usuarioActivo?.id?.toIntOrNull()
                 )
             }
         }

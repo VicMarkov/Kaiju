@@ -7,10 +7,15 @@ import com.example.kaiju.model.LoginRequest
 import com.example.kaiju.model.LoginResponse
 import com.example.kaiju.model.UsuarioDto
 import com.example.kaiju.model.UsuarioOperacionResponse
+import com.example.kaiju.model.ApiError
+import com.google.gson.Gson
+import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object UsuarioRemotoRepository {
+
+    private val gson = Gson()
 
     private val api: UsuarioApiService by lazy {
         require(BuildConfig.KAIJU_BACKEND_URL.isNotBlank()) {
@@ -22,6 +27,23 @@ object UsuarioRemotoRepository {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(UsuarioApiService::class.java)
+    }
+
+    private fun mensajeDeError(
+        respuesta: Response<*>,
+        porDefecto: String
+    ): String {
+        val cuerpo = respuesta.errorBody()?.string().orEmpty()
+
+        val mensajeDelServidor = runCatching {
+            gson.fromJson(cuerpo, ApiError::class.java)?.error
+        }.getOrNull()
+
+        if (!mensajeDelServidor.isNullOrBlank()) {
+            return mensajeDelServidor
+        }
+
+        return "$porDefecto (HTTP ${respuesta.code()})"
     }
 
     suspend fun iniciarSesion(
@@ -56,7 +78,7 @@ object UsuarioRemotoRepository {
 
         if (!respuesta.isSuccessful) {
             throw IllegalStateException(
-                "No se pudieron obtener los usuarios: HTTP ${respuesta.code()}"
+                mensajeDeError(respuesta, "No se pudieron obtener los usuarios")
             )
         }
 
@@ -71,7 +93,7 @@ object UsuarioRemotoRepository {
 
         if (!respuesta.isSuccessful) {
             throw IllegalStateException(
-                "No se pudo crear el usuario: HTTP ${respuesta.code()}"
+                mensajeDeError(respuesta, "No se pudo crear el usuario")
             )
         }
 
@@ -91,7 +113,7 @@ object UsuarioRemotoRepository {
 
         if (!respuesta.isSuccessful) {
             throw IllegalStateException(
-                "No se pudo actualizar el usuario: HTTP ${respuesta.code()}"
+                mensajeDeError(respuesta, "No se pudo actualizar el usuario")
             )
         }
 
@@ -106,7 +128,7 @@ object UsuarioRemotoRepository {
 
         if (!respuesta.isSuccessful) {
             throw IllegalStateException(
-                "No se pudo desactivar el usuario: HTTP ${respuesta.code()}"
+                mensajeDeError(respuesta, "No se pudo desactivar el usuario")
             )
         }
 
@@ -121,7 +143,7 @@ object UsuarioRemotoRepository {
 
         if (!respuesta.isSuccessful) {
             throw IllegalStateException(
-                "No se pudo activar el usuario: HTTP ${respuesta.code()}"
+                mensajeDeError(respuesta, "No se pudo activar el usuario")
             )
         }
 
