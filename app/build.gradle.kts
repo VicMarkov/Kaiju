@@ -12,6 +12,10 @@ val catApiKey = propiedadesLocales
     .getProperty("CAT_API_KEY", "")
     .trim()
 
+val kaijuBackendUrl = propiedadesLocales
+    .getProperty("KAIJU_BACKEND_URL", "")
+    .trim()
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -35,6 +39,12 @@ android {
             "String",
             "CAT_API_KEY",
             "\"${catApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\""
+        )
+
+        buildConfigField(
+            "String",
+            "KAIJU_BACKEND_URL",
+            "\"${kaijuBackendUrl.replace("\\", "\\\\").replace("\"", "\\\"")}\""
         )
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
