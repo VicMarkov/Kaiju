@@ -216,7 +216,7 @@ class UsuariosAdminViewModel : ViewModel() {
         }
     }
 
-    private fun validarFormulario(
+    internal fun validarFormulario(
         estado: FormularioUsuarioEstado,
         esEdicion: Boolean
     ): FormularioUsuarioErrores {
