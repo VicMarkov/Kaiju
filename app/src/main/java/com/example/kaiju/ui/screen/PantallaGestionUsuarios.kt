@@ -352,7 +352,7 @@ private fun TarjetaUsuario(
                 }
 
                 IconButton(
-                    onClick = { onCambiarEstado(activo) }
+                    onClick = { onCambiarEstado(!activo) }
                 ) {
                     Icon(
                         imageVector = if (activo) Icons.Default.Delete
