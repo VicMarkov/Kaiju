@@ -70,17 +70,17 @@ La app se conecta a un backend REST (Node.js + Express + PostgreSQL + JWT) para 
 - La URL del backend se configura en `local.properties` (no se versiona):
 
 ```
-KAIJU_BACKEND_URL=http://98.86.242.149/kaiju/
+KAIJU_BACKEND_URL=http://3.226.54.199/kaiju/
 ```
 
 Despliegue en AWS (reutilizando la EC2 y el RDS del proyecto "Sonido Vivo"):
-- EC2 Ubuntu `98.86.242.149` (us-east-1), backend Node/Express en puerto 3001, expuesto vía Nginx en la ruta `/kaiju/` (proxy a `127.0.0.1:3001`), proceso PM2 `kaiju-backend`.
-- RDS PostgreSQL existente (`sonidovivo...rds.amazonaws.com:5432`), base de datos `kaiju_db` y usuario `kaiju_user` creados sobre la misma instancia (sin costo adicional).
+- EC2 Ubuntu con **IP elástica `3.226.54.199`** (us-east-1), backend Node/Express en puerto 3001, expuesto vía Nginx en la ruta `/kaiju/` (proxy con rewrite a `127.0.0.1:3001`), proceso PM2 `kaiju-backend` (guardado con `pm2 save` para sobrevivir reinicios).
+- RDS PostgreSQL existente (`sonidovivo...rds.amazonaws.com:5432`), base de datos `kaiju_db` y usuario `kaiju_user` creados sobre la misma instancia (sin costo adicional); conexión con `DB_SSL=true`.
 - El otro proyecto (Sonido Vivo, puerto 3000) no se ve afectado.
 
-Para desarrollo local: `KAIJU_BACKEND_URL=http://127.0.0.1:3001/` con `adb reverse tcp:3001 tcp:3001` y el backend corriendo localmente. También se requiere `CAT_API_KEY` para el Easter Egg.
+Para desarrollo local: `KAIJU_BACKEND_URL=http://10.0.2.2:3001/` (desde el emulador) con `adb reverse tcp:3001 tcp:3001` y el backend corriendo localmente. También se requiere `CAT_API_KEY` para el Easter Egg.
 
-Credenciales de prueba (ficticias): `admin@kaiju.local`. Tras iniciar sesión como administrador aparece la pestaña **Usuarios** en el menú inferior para crear, editar, desactivar y reactivar cuentas (vendedor, encargado de inventario).
+Credenciales de prueba (ficticias): `admin@kaiju.local` / `Jose1234`. Tras iniciar sesión como administrador aparece la pestaña **Usuarios** en el menú inferior para crear, editar, desactivar y reactivar cuentas (vendedor, encargado de inventario). En el RDS ya están las 3 cuentas de prueba: `admin@kaiju.local`, `vendedor@kaiju.local` / `Vendedor1234` y `encargado@kaiju.local` / `Encargado1234`.
 
 ## Easter Egg – Integración con The Cat API
 
