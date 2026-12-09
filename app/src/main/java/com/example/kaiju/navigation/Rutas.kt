@@ -24,4 +24,6 @@ sealed class Rutas(val ruta: String) {
     data object Alertas : Rutas("alertas")
 
     data object Usuarios : Rutas("usuarios")
+
+    data object ApiExterna : Rutas("api-externa")
 }

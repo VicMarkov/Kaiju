@@ -123,4 +123,11 @@ class EasterEggViewModel(
 
         // No borramos ultimoGato para reutilizarlo
     }
+
+    fun abrirDesdePantalla() {
+        if (!_estado.value.visible) {
+            abrirEasterEgg()
+        }
+    }
+
 }
