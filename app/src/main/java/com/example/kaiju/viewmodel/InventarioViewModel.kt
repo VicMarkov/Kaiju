@@ -24,7 +24,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-
+import com.example.kaiju.model.ValidadorProducto
+import com.example.kaiju.model.ValidadorMovimiento
 
 class InventarioViewModel : ViewModel() {
 
@@ -324,122 +325,18 @@ class InventarioViewModel : ViewModel() {
     private fun validarFormularioProducto(
         estado: FormularioProductoEstado,
         codigoOriginal: String?
-    ): FormularioProductoErrores {
-        val codigo = estado.codigo.trim()
-
-
-        val errorCodigo = when {
-            codigo.isEmpty() ->
-                "El código es obligatorio"
-
-            codigoOriginal != null && codigo != codigoOriginal ->
-                "No se puede modificar el código de un producto"
-
-            productos.value.any {
-                it.codigo.equals(codigo, ignoreCase = true) &&
-                        it.codigo != codigoOriginal
-            } ->
-                "Ese código ya existe en el catálogo"
-
-            else -> null
-        }
-
-
-        val nombre = estado.nombre.trim()
-        val errorNombre = when {
-            nombre.isEmpty() -> "El nombre es obligatorio"
-            nombre.length < 3 -> "Debe tener al menos 3 caracteres"
-            else -> null
-        }
-
-        val errorCategoria = if (estado.categoria.isBlank()) "Elige una categoría" else null
-
-        val precio = estado.precio.trim().toIntOrNull()
-        val errorPrecio = when {
-            estado.precio.isBlank() -> "El precio es obligatorio"
-            precio == null -> "Escribe un número entero"
-            precio <= 0 -> "Debe ser mayor que cero"
-            else -> null
-        }
-
-        val stockMinimo = estado.stockMinimo.trim().toIntOrNull()
-        val errorStockMinimo = when {
-            estado.stockMinimo.isBlank() -> "El stock mínimo es obligatorio"
-            stockMinimo == null -> "Escribe un número entero"
-            stockMinimo < 0 -> "No puede ser negativo"
-            else -> null
-        }
-
-        return FormularioProductoErrores(
-            codigo = errorCodigo,
-            nombre = errorNombre,
-            categoria = errorCategoria,
-            precio = errorPrecio,
-            stockMinimo = errorStockMinimo
+    ): FormularioProductoErrores =
+        ValidadorProducto.validar(
+            estado = estado,
+            codigoOriginal = codigoOriginal,
+            productos = productos.value
         )
-    }
 
     private fun validarFormularioMovimiento(
         estado: FormularioMovimientoEstado,
         usuario: Usuario?
-    ): FormularioMovimientoErrores {
-
-        val codigo = estado.codigoProducto.trim()
-        val tipo = TipoMovimiento.entries.find {
-            it.name == estado.tipo
-        }
-        val cantidad = estado.cantidad.trim().toIntOrNull()
-
-        val errorProducto = when {
-            codigo.isBlank() ->
-                "Selecciona un producto"
-
-            else -> null
-        }
-
-        val errorTipo = if (tipo == null) {
-            "Selecciona un tipo de movimiento"
-        } else {
-            null
-        }
-
-        val errorCantidad = when {
-            estado.cantidad.isBlank() ->
-                "Ingresa una cantidad"
-
-            cantidad == null ->
-                "Ingresa un número entero válido"
-
-            cantidad == 0 ->
-                "La cantidad debe ser distinta de cero"
-
-            cantidad == Int.MIN_VALUE ->
-                "La cantidad está fuera del rango permitido"
-
-            tipo != null &&
-                    tipo != TipoMovimiento.AJUSTE &&
-                    cantidad < 0 ->
-                "La cantidad debe ser mayor que cero"
-
-            else -> null
-        }
-
-        val errorMotivo = if (
-            tipo == TipoMovimiento.AJUSTE &&
-            estado.motivo.isBlank()
-        ) {
-            "Debes indicar el motivo del ajuste"
-        } else {
-            null
-        }
-
-        return FormularioMovimientoErrores(
-            codigoProducto = errorProducto,
-            tipo = errorTipo,
-            cantidad = errorCantidad,
-            motivo = errorMotivo
-        )
-    }
+    ): FormularioMovimientoErrores =
+        ValidadorMovimiento.validar(estado)
 
     fun guardarMovimiento(
         usuario: Usuario?,

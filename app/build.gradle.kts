@@ -80,7 +80,13 @@ android {
         }
     }
 
+
     buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
+        }
+
         release {
             optimization {
                 enable = false
@@ -91,6 +97,7 @@ android {
             }
         }
     }
+
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
