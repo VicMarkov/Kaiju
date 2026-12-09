@@ -1,17 +1,17 @@
+
 package com.example.kaiju.repository
 
 import android.content.Context
+import androidx.room.withTransaction
 import com.example.kaiju.database.KaijuDatabase
 import com.example.kaiju.model.Movimiento
 import com.example.kaiju.model.Producto
+import com.example.kaiju.model.ReglasMovimiento
+import com.example.kaiju.model.TipoMovimiento
 import com.example.kaiju.model.Usuario
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.flow.Flow
-import androidx.room.withTransaction
-import com.example.kaiju.model.ReglasMovimiento
-import com.example.kaiju.model.Rol
-import com.example.kaiju.model.TipoMovimiento
+import kotlinx.coroutines.runBlocking
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -25,25 +25,26 @@ object InventarioRepository {
 
     fun inicializar(contextoAplicacion: Context) {
         val contextoLimpio = contextoAplicacion.applicationContext
+
         runBlocking(Dispatchers.IO) {
             val db = KaijuDatabase.obtener(contextoLimpio)
             base = db
+
             if (db.productoDao().contar() == 0) {
                 db.usuarioDao().insertarTodos(DatosDePrueba.usuarios)
                 db.productoDao().insertarTodos(DatosDePrueba.productos)
                 db.movimientoDao().insertarTodos(DatosDePrueba.movimientos)
             }
+
             usuarios.clear()
             usuarios.addAll(db.usuarioDao().todos())
         }
     }
 
-
     fun observarProducto(codigo: String): Flow<Producto?> {
         val db = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-
         return db.productoDao().observarPorCodigo(codigo)
     }
 
@@ -51,26 +52,20 @@ object InventarioRepository {
         val db = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-
         return db.movimientoDao().observarHistorial(codigo)
     }
-
-
 
     fun observarProductos(): Flow<List<Producto>> {
         val db = checkNotNull(base) {
             "InventarioRepository debe inicializarse antes de observar productos"
         }
-
         return db.productoDao().observarTodos()
     }
-
 
     suspend fun buscarProducto(codigo: String): Producto? {
         val db = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-
         return db.productoDao().buscarPorCodigo(codigo)
     }
 
@@ -78,15 +73,13 @@ object InventarioRepository {
         val db = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-
         return db.productoDao().contarPorCodigo(codigo) > 0
     }
 
-
-
     fun usuarios(): List<Usuario> = usuarios.toList()
 
-    fun usuario(id: String): Usuario? = usuarios.find { it.id == id }
+    fun usuario(id: String): Usuario? =
+        usuarios.find { it.id == id }
 
 
     suspend fun guardarProducto(
@@ -97,10 +90,22 @@ object InventarioRepository {
             "La base de datos no está inicializada"
         }
 
+        guardarProductoEnBase(
+            db = db,
+            producto = producto,
+            codigoOriginal = codigoOriginal
+        )
+    }
+
+    internal suspend fun guardarProductoEnBase(
+        db: KaijuDatabase,
+        producto: Producto,
+        codigoOriginal: String? = null
+    ) {
         val dao = db.productoDao()
 
         if (codigoOriginal == null) {
-            require(!codigoExiste(producto.codigo)) {
+            require(dao.contarPorCodigo(producto.codigo) == 0) {
                 "El código ya existe"
             }
 
@@ -128,7 +133,30 @@ object InventarioRepository {
         }
     }
 
+
     suspend fun registrarMovimiento(
+        codigoProducto: String,
+        tipo: TipoMovimiento,
+        cantidad: Int,
+        motivo: String,
+        usuario: Usuario
+    ) {
+        val db = checkNotNull(base) {
+            "La base de datos no está inicializada"
+        }
+
+        registrarMovimientoEnBase(
+            db = db,
+            codigoProducto = codigoProducto,
+            tipo = tipo,
+            cantidad = cantidad,
+            motivo = motivo,
+            usuario = usuario
+        )
+    }
+
+    internal suspend fun registrarMovimientoEnBase(
+        db: KaijuDatabase,
         codigoProducto: String,
         tipo: TipoMovimiento,
         cantidad: Int,
@@ -144,10 +172,6 @@ object InventarioRepository {
 
         require(error == null) {
             error ?: "Movimiento inválido"
-        }
-
-        val db = checkNotNull(base) {
-            "La base de datos no está inicializada"
         }
 
         val variacion = ReglasMovimiento.calcularVariacion(
@@ -171,10 +195,11 @@ object InventarioRepository {
         )
 
         db.withTransaction {
-            val filasActualizadas = db.productoDao().modificarStock(
-                codigo = codigoProducto,
-                variacion = variacion
-            )
+            val filasActualizadas =
+                db.productoDao().modificarStock(
+                    codigo = codigoProducto,
+                    variacion = variacion
+                )
 
             require(filasActualizadas == 1) {
                 "El producto no existe o el stock es insuficiente"
@@ -184,6 +209,7 @@ object InventarioRepository {
         }
     }
 
+
     suspend fun asignarFoto(
         codigo: String,
         ruta: String
@@ -192,6 +218,18 @@ object InventarioRepository {
             "La base de datos no está inicializada"
         }
 
+        asignarFotoEnBase(
+            db = db,
+            codigo = codigo,
+            ruta = ruta
+        )
+    }
+
+    internal suspend fun asignarFotoEnBase(
+        db: KaijuDatabase,
+        codigo: String,
+        ruta: String
+    ) {
         val filas = db.productoDao().actualizarFoto(
             codigo = codigo,
             ruta = ruta
@@ -201,4 +239,5 @@ object InventarioRepository {
             "No se pudo guardar la fotografía"
         }
     }
+
 }

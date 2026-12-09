@@ -26,18 +26,21 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import com.example.kaiju.model.ValidadorProducto
 import com.example.kaiju.model.ValidadorMovimiento
+import kotlinx.coroutines.flow.Flow
 
-class InventarioViewModel : ViewModel() {
+class InventarioViewModel(
+    private val fuenteProductos: Flow<List<Producto>> =
+        InventarioRepository.observarProductos()
+) : ViewModel() {
 
 
     val productos: StateFlow<List<Producto>> =
-        InventarioRepository.observarProductos()
+        fuenteProductos
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = emptyList()
             )
-
 
     private val _busqueda = MutableStateFlow("")
     val busqueda: StateFlow<String> = _busqueda.asStateFlow()
