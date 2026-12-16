@@ -69,8 +69,8 @@ object ValidadorProducto {
             stockMinimo == null ->
                 "Escribe un número entero"
 
-            stockMinimo < 0 ->
-                "No puede ser negativo"
+            stockMinimo <= 0 ->
+                "Debe ser mayor que cero"
 
             else -> null
         }

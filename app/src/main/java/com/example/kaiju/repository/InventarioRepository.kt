@@ -106,7 +106,17 @@ object InventarioRepository {
         db: KaijuDatabase,
         producto: Producto,
         codigoOriginal: String? = null
+
+
     ) {
+        require(producto.precio > 0) {
+            "El precio debe ser mayor que cero"
+        }
+
+        require(producto.stockMinimo > 0) {
+            "El stock mínimo debe ser mayor que cero"
+        }
+
         val dao = db.productoDao()
 
         if (codigoOriginal == null) {

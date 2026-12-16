@@ -158,14 +158,24 @@ class ValidadorProductoSpec : FunSpec({
             formularioValido().copy(stockMinimo = "-1")
         )
 
-        errores.stockMinimo shouldBe "No puede ser negativo"
+        errores.stockMinimo shouldBe "Debe ser mayor que cero"
     }
 
-    test("stock minimo cero es aceptado") {
+
+    test("stock minimo cero es rechazado") {
         val errores = ValidadorProducto.validar(
             formularioValido().copy(stockMinimo = "0")
         )
 
+        errores.stockMinimo shouldBe "Debe ser mayor que cero"
+    }
+
+    test("stock minimo igual a uno es aceptado") {
+        val errores = ValidadorProducto.validar(
+            formularioValido().copy(stockMinimo = "1")
+        )
+
         errores.stockMinimo shouldBe null
     }
+
 })

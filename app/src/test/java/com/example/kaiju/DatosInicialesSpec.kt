@@ -28,7 +28,7 @@ class DatosInicialesSpec : FunSpec({
                     it.nombre.isNotBlank() &&
                     it.precio > 0 &&
                     it.stockActual >= 0 &&
-                    it.stockMinimo >= 0 &&
+                    it.stockMinimo > 0 &&
                     it.categoria in CATEGORIAS &&
                     it.tipo in TIPOS_DETALLE
         } shouldBe true
