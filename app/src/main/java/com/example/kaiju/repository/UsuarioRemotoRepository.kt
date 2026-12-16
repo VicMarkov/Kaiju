@@ -59,15 +59,18 @@ object UsuarioRemotoRepository {
             )
         )
 
+
         if (!respuesta.isSuccessful) {
             throw IllegalArgumentException(
                 when (respuesta.code()) {
                     400 -> "Debes ingresar correo y contraseña"
                     401 -> "Credenciales incorrectas"
+                    403 -> "Usuario inhabilitado. Contacta al administrador para solicitar la reactivación de tu cuenta."
                     else -> "No se pudo iniciar sesión"
                 }
             )
         }
+
 
         return respuesta.body()
             ?: throw IllegalStateException(

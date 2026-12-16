@@ -249,4 +249,3 @@ tasks.register<JacocoReport>("jacocoCoberturaLogica") {
         datos.forEach { println(it.absolutePath) }
     }
 }
-

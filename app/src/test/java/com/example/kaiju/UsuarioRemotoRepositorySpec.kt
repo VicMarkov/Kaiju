@@ -376,4 +376,30 @@ class UsuarioRemotoRepositorySpec : FunSpec({
 
 
 
+    test("login rechaza usuario inhabilitado") {
+        runTest {
+            val servicio = mockk<UsuarioApiService>()
+
+            coEvery {
+                servicio.iniciarSesion(any())
+            } returns errorHttp<LoginResponse>(
+                403,
+                "Usuario inhabilitado"
+            )
+
+            val error = shouldThrow<IllegalArgumentException> {
+                UsuarioRemotoRepository.iniciarSesion(
+                    correo = "usuario@kaiju.local",
+                    password = "Password123",
+                    servicio = servicio
+                )
+            }
+
+            error.message shouldBe
+                    "Usuario inhabilitado. Contacta al administrador para solicitar la reactivación de tu cuenta."
+        }
+    }
+
+
+
 })
