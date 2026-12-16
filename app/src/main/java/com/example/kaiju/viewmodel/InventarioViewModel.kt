@@ -28,10 +28,46 @@ import com.example.kaiju.model.ValidadorProducto
 import com.example.kaiju.model.ValidadorMovimiento
 import kotlinx.coroutines.flow.Flow
 
+
 class InventarioViewModel(
     private val fuenteProductos: Flow<List<Producto>> =
-        InventarioRepository.observarProductos()
+        InventarioRepository.observarProductos(),
+
+    private val guardarProductoOperacion:
+    suspend (Producto, String?) -> Unit =
+        { producto, codigoOriginal ->
+            InventarioRepository.guardarProducto(
+                producto = producto,
+                codigoOriginal = codigoOriginal
+            )
+        },
+
+    private val registrarMovimientoOperacion:
+    suspend (String, TipoMovimiento, Int, String, Usuario) -> Unit =
+        { codigo, tipo, cantidad, motivo, usuario ->
+            InventarioRepository.registrarMovimiento(
+                codigoProducto = codigo,
+                tipo = tipo,
+                cantidad = cantidad,
+                motivo = motivo,
+                usuario = usuario
+            )
+        },
+
+    private val buscarProductoOperacion:
+    suspend (String) -> Producto? =
+        { codigo -> InventarioRepository.buscarProducto(codigo) },
+
+    private val observarProductoOperacion:
+        (String) -> Flow<Producto?> =
+        { codigo -> InventarioRepository.observarProducto(codigo) },
+
+    private val observarHistorialOperacion:
+        (String) -> Flow<List<Movimiento>> =
+        { codigo -> InventarioRepository.observarHistorial(codigo) }
+
 ) : ViewModel() {
+
 
 
     val productos: StateFlow<List<Producto>> =
@@ -97,14 +133,14 @@ class InventarioViewModel(
 
         detalleJob = viewModelScope.launch {
             launch {
-                InventarioRepository.observarProducto(codigo)
+                observarProductoOperacion(codigo)
                     .collect { producto ->
                         _productoDetalle.value = producto
                     }
             }
 
             launch {
-                InventarioRepository.observarHistorial(codigo)
+                observarHistorialOperacion(codigo)
                     .collect { movimientos ->
                         _historial.value = movimientos
                     }
@@ -189,7 +225,7 @@ class InventarioViewModel(
 
         viewModelScope.launch {
             val producto =
-                InventarioRepository.buscarProducto(codigo) ?: return@launch
+                buscarProductoOperacion(codigo) ?: return@launch
 
             if (codigoEditando != codigo) return@launch
 
@@ -300,10 +336,7 @@ class InventarioViewModel(
 
             try {
                 // Esperar el guardado real en Room
-                InventarioRepository.guardarProducto(
-                    producto = producto,
-                    codigoOriginal = codigoEditando
-                )
+                guardarProductoOperacion(producto, codigoEditando)
 
                 // La observación de Room actualizará el catálogo automáticamente.
                 onResultado(true)
@@ -389,12 +422,12 @@ class InventarioViewModel(
 
         viewModelScope.launch {
             try {
-                InventarioRepository.registrarMovimiento(
-                    codigoProducto = estado.codigoProducto.trim(),
-                    tipo = tipo,
-                    cantidad = cantidad,
-                    motivo = estado.motivo.trim(),
-                    usuario = usuario
+                registrarMovimientoOperacion(
+                    estado.codigoProducto.trim(),
+                    tipo,
+                    cantidad,
+                    estado.motivo.trim(),
+                    usuario
                 )
 
                 _formularioMovimiento.value =

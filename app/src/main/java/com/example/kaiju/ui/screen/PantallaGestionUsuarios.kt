@@ -65,6 +65,7 @@ import com.example.kaiju.model.FormularioUsuarioErrores
 import com.example.kaiju.model.FormularioUsuarioEstado
 import com.example.kaiju.model.UsuarioDto
 import com.example.kaiju.viewmodel.UsuariosAdminViewModel
+import com.example.kaiju.model.FiltroUsuarios
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -104,11 +105,7 @@ fun PantallaGestionUsuarios(
     }
 
     val usuariosFiltrados = remember(usuarios, busqueda) {
-        if (busqueda.isBlank()) usuarios
-        else usuarios.filter {
-            it.nombre.contains(busqueda, ignoreCase = true) ||
-                it.correo.contains(busqueda, ignoreCase = true)
-        }
+        FiltroUsuarios.filtrar(usuarios, busqueda)
     }
 
     Scaffold(
@@ -294,7 +291,7 @@ fun PantallaGestionUsuarios(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun TarjetaUsuario(
+internal fun TarjetaUsuario(
     usuario: UsuarioDto,
     esPropia: Boolean,
     onEditar: () -> Unit,

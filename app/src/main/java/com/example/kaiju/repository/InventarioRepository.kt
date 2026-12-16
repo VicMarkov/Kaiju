@@ -41,40 +41,46 @@ object InventarioRepository {
         }
     }
 
-    fun observarProducto(codigo: String): Flow<Producto?> {
-        val db = checkNotNull(base) {
+
+    fun observarProducto(
+        codigo: String,
+        db: KaijuDatabase = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-        return db.productoDao().observarPorCodigo(codigo)
-    }
+    ): Flow<Producto?> =
+        db.productoDao().observarPorCodigo(codigo)
 
-    fun observarHistorial(codigo: String): Flow<List<Movimiento>> {
-        val db = checkNotNull(base) {
+    fun observarHistorial(
+        codigo: String,
+        db: KaijuDatabase = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-        return db.movimientoDao().observarHistorial(codigo)
-    }
+    ): Flow<List<Movimiento>> =
+        db.movimientoDao().observarHistorial(codigo)
 
-    fun observarProductos(): Flow<List<Producto>> {
-        val db = checkNotNull(base) {
+    fun observarProductos(
+        db: KaijuDatabase = checkNotNull(base) {
             "InventarioRepository debe inicializarse antes de observar productos"
         }
-        return db.productoDao().observarTodos()
-    }
+    ): Flow<List<Producto>> =
+        db.productoDao().observarTodos()
 
-    suspend fun buscarProducto(codigo: String): Producto? {
-        val db = checkNotNull(base) {
+    suspend fun buscarProducto(
+        codigo: String,
+        db: KaijuDatabase = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-        return db.productoDao().buscarPorCodigo(codigo)
-    }
+    ): Producto? =
+        db.productoDao().buscarPorCodigo(codigo)
 
-    suspend fun codigoExiste(codigo: String): Boolean {
-        val db = checkNotNull(base) {
+    suspend fun codigoExiste(
+        codigo: String,
+        db: KaijuDatabase = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-        return db.productoDao().contarPorCodigo(codigo) > 0
-    }
+    ): Boolean =
+        db.productoDao().contarPorCodigo(codigo) > 0
+
 
     fun usuarios(): List<Usuario> = usuarios.toList()
 
@@ -84,12 +90,11 @@ object InventarioRepository {
 
     suspend fun guardarProducto(
         producto: Producto,
-        codigoOriginal: String? = null
-    ) {
-        val db = checkNotNull(base) {
+        codigoOriginal: String? = null,
+        db: KaijuDatabase = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-
+    ) {
         guardarProductoEnBase(
             db = db,
             producto = producto,
@@ -139,12 +144,11 @@ object InventarioRepository {
         tipo: TipoMovimiento,
         cantidad: Int,
         motivo: String,
-        usuario: Usuario
-    ) {
-        val db = checkNotNull(base) {
+        usuario: Usuario,
+        db: KaijuDatabase = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-
+    ) {
         registrarMovimientoEnBase(
             db = db,
             codigoProducto = codigoProducto,
@@ -212,12 +216,11 @@ object InventarioRepository {
 
     suspend fun asignarFoto(
         codigo: String,
-        ruta: String
-    ) {
-        val db = checkNotNull(base) {
+        ruta: String,
+        db: KaijuDatabase = checkNotNull(base) {
             "La base de datos no está inicializada"
         }
-
+    ) {
         asignarFotoEnBase(
             db = db,
             codigo = codigo,

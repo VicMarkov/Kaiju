@@ -7,14 +7,17 @@ import com.example.kaiju.model.CrearUsuarioRequest
 import com.example.kaiju.model.FormularioUsuarioEstado
 import com.example.kaiju.model.FormularioUsuarioErrores
 import com.example.kaiju.model.UsuarioDto
-import com.example.kaiju.repository.UsuarioRemotoRepository
+import com.example.kaiju.repository.UsuariosAdminDataSource
+import com.example.kaiju.repository.UsuariosAdminRemoto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-class UsuariosAdminViewModel : ViewModel() {
+class UsuariosAdminViewModel(
+    private val repositorio: UsuariosAdminDataSource = UsuariosAdminRemoto
+) : ViewModel() {
 
     val rolesDisponibles = listOf(
         "Administrador",
@@ -63,7 +66,7 @@ class UsuariosAdminViewModel : ViewModel() {
             _errorLista.value = null
 
             try {
-                _usuarios.value = UsuarioRemotoRepository.listarUsuarios(token)
+                _usuarios.value = repositorio.listarUsuarios(token)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -151,7 +154,7 @@ class UsuariosAdminViewModel : ViewModel() {
                 val rolId = idDeRol(estado.rol)
 
                 if (idEditando == null) {
-                    UsuarioRemotoRepository.crearUsuario(
+                    repositorio.crearUsuario(
                         token = tokenActual,
                         datos = CrearUsuarioRequest(
                             nombre = estado.nombre.trim(),
@@ -162,7 +165,7 @@ class UsuariosAdminViewModel : ViewModel() {
                     )
                     _mensaje.value = "Usuario creado correctamente"
                 } else {
-                    UsuarioRemotoRepository.actualizarUsuario(
+                    repositorio.actualizarUsuario(
                         token = tokenActual,
                         id = idEditando ?: 0,
                         datos = ActualizarUsuarioRequest(
@@ -175,7 +178,7 @@ class UsuariosAdminViewModel : ViewModel() {
                 }
 
                 _usuarios.value =
-                    UsuarioRemotoRepository.listarUsuarios(tokenActual)
+                    repositorio.listarUsuarios(tokenActual)
 
                 onResultado(true)
 
@@ -197,15 +200,15 @@ class UsuariosAdminViewModel : ViewModel() {
         viewModelScope.launch {
             try {
                 if (activar) {
-                    UsuarioRemotoRepository.activarUsuario(tokenActual, usuario.id)
+                    repositorio.activarUsuario(tokenActual, usuario.id)
                     _mensaje.value = "Usuario activado correctamente"
                 } else {
-                    UsuarioRemotoRepository.eliminarUsuario(tokenActual, usuario.id)
+                    repositorio.eliminarUsuario(tokenActual, usuario.id)
                     _mensaje.value = "Usuario desactivado correctamente"
                 }
 
                 _usuarios.value =
-                    UsuarioRemotoRepository.listarUsuarios(tokenActual)
+                    repositorio.listarUsuarios(tokenActual)
 
             } catch (e: CancellationException) {
                 throw e

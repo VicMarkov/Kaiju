@@ -1,5 +1,6 @@
 
 import java.util.Properties
+import org.gradle.testing.jacoco.tasks.JacocoReport
 
 val propiedadesLocales = Properties().apply {
     val archivo = rootProject.file("local.properties")
@@ -38,6 +39,7 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+    id("jacoco")
 }
 
 android {
@@ -153,3 +155,98 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
+
+
+tasks.register<JacocoReport>("jacocoCoberturaLogica") {
+
+    group = "verification"
+    description = "Cobertura combinada de la lógica de Kaiju"
+
+    val clasesKotlin = layout.buildDirectory.dir(
+        "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"
+    )
+
+    val clasesJava = layout.buildDirectory.dir(
+        "intermediates/javac/debug/compileDebugJavaWithJavac/classes"
+    )
+
+    val inclusiones = listOf(
+        "com/example/kaiju/model/**",
+        "com/example/kaiju/viewmodel/**",
+        "com/example/kaiju/repository/**",
+        "com/example/kaiju/database/**"
+    )
+
+    val exclusiones = listOf(
+        "**/R.class",
+        "**/R\$*.class",
+        "**/BuildConfig.class",
+        "**/*_Impl.class",
+        "**/*_Impl\$*.class",
+        "**/*_Factory.class"
+    )
+
+    classDirectories.setFrom(
+        files(
+            fileTree(clasesKotlin) {
+                include(inclusiones)
+                exclude(exclusiones)
+            },
+            fileTree(clasesJava) {
+                include(inclusiones)
+                exclude(exclusiones)
+            }
+        )
+    )
+
+    sourceDirectories.setFrom(
+        files("src/main/java")
+    )
+
+    val coberturaUnitaria = layout.buildDirectory.file(
+        "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"
+    )
+
+    val coberturasEmulador = fileTree(
+        layout.buildDirectory.dir(
+            "outputs/code_coverage/debugAndroidTest/connected"
+        )
+    ) {
+        include("**/*.ec")
+    }
+
+    executionData.setFrom(
+        files(coberturaUnitaria),
+        coberturasEmulador
+    )
+
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+        csv.required.set(false)
+
+        html.outputLocation.set(
+            layout.buildDirectory.dir(
+                "reports/jacoco/coberturaLogica/html"
+            )
+        )
+
+        xml.outputLocation.set(
+            layout.buildDirectory.file(
+                "reports/jacoco/coberturaLogica/report.xml"
+            )
+        )
+    }
+
+    doFirst {
+        val datos = executionData.files.filter { it.exists() }
+
+        require(datos.isNotEmpty()) {
+            "No se encontraron archivos de cobertura"
+        }
+
+        println("Archivos de cobertura utilizados:")
+        datos.forEach { println(it.absolutePath) }
+    }
+}
+

@@ -1,13 +1,14 @@
+
 package com.example.kaiju.repository
 
 import com.example.kaiju.BuildConfig
 import com.example.kaiju.model.ActualizarUsuarioRequest
+import com.example.kaiju.model.ApiError
 import com.example.kaiju.model.CrearUsuarioRequest
 import com.example.kaiju.model.LoginRequest
 import com.example.kaiju.model.LoginResponse
 import com.example.kaiju.model.UsuarioDto
 import com.example.kaiju.model.UsuarioOperacionResponse
-import com.example.kaiju.model.ApiError
 import com.google.gson.Gson
 import retrofit2.Response
 import retrofit2.Retrofit
@@ -39,18 +40,19 @@ object UsuarioRemotoRepository {
             gson.fromJson(cuerpo, ApiError::class.java)?.error
         }.getOrNull()
 
-        if (!mensajeDelServidor.isNullOrBlank()) {
-            return mensajeDelServidor
+        return if (!mensajeDelServidor.isNullOrBlank()) {
+            mensajeDelServidor
+        } else {
+            "$porDefecto (HTTP ${respuesta.code()})"
         }
-
-        return "$porDefecto (HTTP ${respuesta.code()})"
     }
 
     suspend fun iniciarSesion(
         correo: String,
-        password: String
+        password: String,
+        servicio: UsuarioApiService = api
     ): LoginResponse {
-        val respuesta = api.iniciarSesion(
+        val respuesta = servicio.iniciarSesion(
             LoginRequest(
                 correo = correo.trim(),
                 password = password
@@ -73,12 +75,18 @@ object UsuarioRemotoRepository {
             )
     }
 
-    suspend fun listarUsuarios(token: String): List<UsuarioDto> {
-        val respuesta = api.listarUsuarios("Bearer $token")
+    suspend fun listarUsuarios(
+        token: String,
+        servicio: UsuarioApiService = api
+    ): List<UsuarioDto> {
+        val respuesta = servicio.listarUsuarios("Bearer $token")
 
         if (!respuesta.isSuccessful) {
             throw IllegalStateException(
-                mensajeDeError(respuesta, "No se pudieron obtener los usuarios")
+                mensajeDeError(
+                    respuesta,
+                    "No se pudieron obtener los usuarios"
+                )
             )
         }
 
@@ -87,9 +95,13 @@ object UsuarioRemotoRepository {
 
     suspend fun crearUsuario(
         token: String,
-        datos: CrearUsuarioRequest
+        datos: CrearUsuarioRequest,
+        servicio: UsuarioApiService = api
     ): UsuarioOperacionResponse {
-        val respuesta = api.crearUsuario("Bearer $token", datos)
+        val respuesta = servicio.crearUsuario(
+            "Bearer $token",
+            datos
+        )
 
         if (!respuesta.isSuccessful) {
             throw IllegalStateException(
@@ -103,9 +115,10 @@ object UsuarioRemotoRepository {
     suspend fun actualizarUsuario(
         token: String,
         id: Int,
-        datos: ActualizarUsuarioRequest
+        datos: ActualizarUsuarioRequest,
+        servicio: UsuarioApiService = api
     ): UsuarioOperacionResponse {
-        val respuesta = api.actualizarUsuario(
+        val respuesta = servicio.actualizarUsuario(
             "Bearer $token",
             id,
             datos
@@ -122,9 +135,13 @@ object UsuarioRemotoRepository {
 
     suspend fun eliminarUsuario(
         token: String,
-        id: Int
+        id: Int,
+        servicio: UsuarioApiService = api
     ): UsuarioOperacionResponse {
-        val respuesta = api.eliminarUsuario("Bearer $token", id)
+        val respuesta = servicio.eliminarUsuario(
+            "Bearer $token",
+            id
+        )
 
         if (!respuesta.isSuccessful) {
             throw IllegalStateException(
@@ -137,9 +154,13 @@ object UsuarioRemotoRepository {
 
     suspend fun activarUsuario(
         token: String,
-        id: Int
+        id: Int,
+        servicio: UsuarioApiService = api
     ): UsuarioOperacionResponse {
-        val respuesta = api.activarUsuario("Bearer $token", id)
+        val respuesta = servicio.activarUsuario(
+            "Bearer $token",
+            id
+        )
 
         if (!respuesta.isSuccessful) {
             throw IllegalStateException(
