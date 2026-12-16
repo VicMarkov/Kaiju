@@ -9,7 +9,7 @@ Aplicación Android de control de inventario desarrollada para **DSY1105 – Des
 
 ## Enlaces
 - [Carpeta Drive Documentación](https://drive.google.com/drive/folders/1XVNdkNJVGLbfVO5wp6tTfsx-2Sh3pwK7?usp=drive_link)
-- [Kaiju Backend](https://github.com/VicMarkov/Kaiju)
+- [Kaiju Backend](https://github.com/josemiguelgit/Kaiju-Backend)
 - [Futuro Video]()
 
 ## Stack tecnológico
