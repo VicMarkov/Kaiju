@@ -7,6 +7,11 @@ Aplicación Android de control de inventario desarrollada para **DSY1105 – Des
 - José Miguel Ibarra
 - Vicente Markov
 
+## Enlaces
+- [Carpeta Drive Documentación](https://drive.google.com/drive/folders/1XVNdkNJVGLbfVO5wp6tTfsx-2Sh3pwK7?usp=drive_link)
+- [Kaiju Backend](https://github.com/VicMarkov/Kaiju)
+- [Futuro Video]()
+
 ## Stack tecnológico
 
 - **Android:** Kotlin, Jetpack Compose, Material 3, Navigation Compose y arquitectura MVVM.
