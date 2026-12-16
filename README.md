@@ -1,185 +1,200 @@
 # Kaiju Inventario
 
-Aplicación Android de **control de inventario** para el caso **Kaiju**: catálogo de productos, registro de movimientos (entrada, salida y ajuste), trazabilidad y alertas de stock bajo.
-
-- Asignatura: **DSY1105 · Desarrollo de Aplicaciones Móviles** · Duoc UC · 2026-2
-- Base: Guía 10 · *Proyecto Kaiju: base del proyecto y avance*
-- Stack: Kotlin · Jetpack Compose · Material3 · MVVM
+Aplicación Android de control de inventario desarrollada para **DSY1105 – Desarrollo de Aplicaciones Móviles (Duoc UC, 2026-2)**.
 
 ## Equipo
 
-| Integrante | Correo |
-|---|---|
-| Vicente Markov | vi.markov@duocuc.cl |
-| José Miguel Ibarra | jo.ibarrav@duocuc.cl |
+- José Miguel Ibarra
+- Vicente Markov
 
-## Descripción de la app
+## Stack tecnológico
 
-La app permite iniciar sesión con un usuario de prueba (administrador, vendedor o encargado de inventario) y muestra solo las opciones que le corresponden a ese perfil.
+- **Android:** Kotlin, Jetpack Compose, Material 3, Navigation Compose y arquitectura MVVM.
+- **Estado y asincronía:** StateFlow y Kotlin Coroutines.
+- **Inventario local:** Room / SQLite con DAOs y transacciones.
+- **Cuentas remotas:** backend Node.js, Express y PostgreSQL; autenticación JWT y comunicación mediante Retrofit.
+- **API externa:** The Cat API con Retrofit/Gson y Coil para imágenes.
+- **Testing:** Kotest, MockK, JUnit, coroutines-test, pruebas instrumentadas AndroidX y JaCoCo.
 
-- **Catálogo**: lista de productos con buscador por nombre o código, filtro por categoría y marca de stock bajo.
-- **Detalle de producto**: datos del producto e historial de movimientos, del más reciente al más antiguo.
-- **Formulario de producto** (solo administrador): crear o editar productos con validación campo a campo.
-- **Movimiento**: registro de entradas, salidas (venta o consumo) y ajustes de inventario con validación por rol.
-- **Alertas**: productos con stock igual o menor al stock mínimo; al tocar uno se abre su detalle.
-- **Usuarios** (solo administrador): gestión de cuentas (crear, editar, desactivar y reactivar) con validación campo a campo.
+## Funcionalidades
 
-## Estructura
+| Módulo | Función |
+| --- | --- |
+| Autenticación | Inicio de sesión por correo y contraseña con usuarios del backend. |
+| Catálogo | Listado, búsqueda por nombre/código y filtro por categoría; indicador de stock. |
+| Productos | Crear, editar y consultar detalles y fotografías de evidencia. |
+| Movimientos | Entradas, salidas por venta/consumo y ajustes con reglas y permisos. |
+| Historial | Movimientos por producto. |
+| Alertas | Detección de stock bajo y notificaciones locales con permiso Android. |
+| Usuarios | Administración remota: listar, crear, editar, desactivar y reactivar. |
+| Easter Egg | Pantalla oculta de fotografías e información de gatos mediante The Cat API. |
 
-Organización por capas (Guía 10, sección 3), bajo `app/src/main/java/com/example/kaiju/`:
+### Persistencia y backend
 
+- Los **productos, movimientos e historial** se guardan localmente en SQLite mediante Room, y persisten al cerrar y abrir la aplicación.
+- Las **cuentas de usuario** usadas para autenticación y administración se gestionan en PostgreSQL a través del backend REST.
+- El inventario local **no se sincroniza automáticamente** con PostgreSQL.
+- Los datos precargados en `repository/DatosDePrueba.kt` son ficticios.
+
+### Roles y seguridad
+
+La aplicación contempla **Administrador**, **Vendedor** y **Encargado de inventario**. Cada rol tiene operaciones disponibles según las reglas de autorización; el backend protege los endpoints de gestión de usuarios.
+
+- Usuario activo y contraseña correcta: inicio de sesión normal.
+- Correo inexistente o contraseña incorrecta: error de credenciales.
+- Usuario desactivado con contraseña correcta: **«Usuario inhabilitado. Contacta al administrador para solicitar la reactivación de tu cuenta.»**. No se emite un JWT.
+
+Repositorio backend: [Kaiju-Backend](https://github.com/josemiguelgit/Kaiju-Backend).
+
+## Arquitectura
+
+Paquetes bajo `app/src/main/java/com/example/kaiju/`:
+
+```text
+MainActivity.kt        Punto de entrada
+navigation/           Rutas y NavHost, menú por rol y activación del Easter Egg
+model/                Modelos, DTO, formularios, reglas y validadores
+database/             KaijuDatabase, DAOs y convertidores Room
+repository/           Acceso a Room, Retrofit, API externa y datos de prueba
+viewmodel/            Estado observable y coordinación de operaciones
+ui/screen/            Pantallas Compose
+ui/components/        Componentes reutilizables de presentación
+ui/theme/             Colores, tipografía y formas
 ```
-MainActivity.kt          // solo llama a AppNavHost()
-navigation/              // rutas (sealed) y NavHost con menú inferior
-model/                   // Producto, Movimiento, Usuario (entidades Room), estados de formularios
-database/                // KaijuDatabase (SQLite/Room) y DAOs de productos, movimientos y usuarios
-repository/              // InventarioRepository (única puerta a los datos) y DatosDePrueba
-viewmodel/               // SesionViewModel e InventarioViewModel (reglas RN)
-ui/screen/               // las 6+ pantallas
-ui/components/           // TarjetaProducto e IndicadorStock
-ui/theme/                // colores y tipografía
+
+```text
+Pantallas Compose
+       ↕
+ViewModels (StateFlow, Coroutines)
+       ↕
+Repositorios
+       ├── Room/SQLite (inventario y movimientos)
+       ├── Retrofit → Express/PostgreSQL (cuentas y JWT)
+       └── Retrofit → The Cat API (imágenes y datos de gatos)
 ```
 
-Las pantallas solo muestran estado; la validación y las reglas de negocio viven en el `InventarioViewModel`; el `InventarioRepository` es el único que guarda los datos, en una **base SQLite local gestionada con Room** (`database/`, tablas `productos`, `movimientos` y `usuarios`). Si algún día se conecta a una BD remota, se reemplaza solo esa capa, sin tocar pantallas ni ViewModels.
+Algunas pantallas contienen decisiones funcionales de presentación y acceso visible; estas se comprueban con pruebas instrumentadas además de las pruebas de la lógica en modelos y ViewModels.
 
-## Decisiones del equipo (sección 6 de la Guía 10)
+## Recursos nativos
 
-Cada decisión debe justificarse con la necesidad del caso.
+- **Cámara:** captura de fotografías de evidencia desde el detalle del producto, con guardado privado en el dispositivo.
+- **Notificaciones:** aviso de productos con stock bajo; en Android 13+ solicita `POST_NOTIFICATIONS` cuando corresponde.
+- **Diseño:** interfaz Material 3 con colores verde y ámbar definidos en `ui/theme/`.
 
-| Decisión | Decisión tomada | Justificación |
-|---|---|---|
-| Dos recursos nativos | *Pendiente* | *Pendiente* |
-| Animaciones | *Pendiente* | *Pendiente* |
-| Un módulo propio | *Pendiente* | *Pendiente* |
-| Identidad visual | Paleta **verde bosque + ámbar** en `ui/theme/` (`Color.kt`, esquemas claro y oscuro completos, color dinámico desactivado), tipografía con títulos en negrita (`Type.kt`), formas redondeadas (`Shapes.kt`) y la mascota de `iconokaiju.png` como ícono de launcher e imagen de marca en el login | Verde = inventario saludable; ámbar = acento de alertas/reposición; rojo solo para stock crítico. Paleta fija (no Material You) para que la app tenga la misma identidad en cualquier dispositivo. El ícono se genera adaptativo (API 26+) con fondo verde `#C8E6C9` y PNG legacy para API 24-25, todo desde `iconokaiju.png` |
+## Configuración local
 
-## Cómo compilar y probar
+Requisitos: Android Studio, Android SDK compatible, JDK y Gradle Wrapper incluido. Min SDK: **24**.
 
-```powershell
-cd Kaiju
-.\gradlew.bat assembleDebug     # genera el APK de debug
-.\gradlew.bat installDebug      # instala en el emulador/dispositivo conectado
-```
-
-## Integración con el backend
-
-Kaiju utiliza Retrofit para comunicarse con una API REST desarrollada
-con Node.js, Express y PostgreSQL.
-
-El backend permite autenticar usuarios mediante JWT y administrar
-sus cuentas según el rol asignado.
-
-### Funcionalidades
-
-- Inicio de sesión con usuarios registrados en PostgreSQL.
-- Acceso a funcionalidades según el rol.
-- CRUD administrativo de usuarios: crear, listar, editar,
-  desactivar y reactivar.
-
-### Configuración
-
-Para conectar Android con el backend, agregar en `local.properties`:
+Completar `local.properties` (archivo privado, no subir al repositorio):
 
 ```properties
-KAIJU_BACKEND_URL=http://IP_PUBLICA:3000/
+KAIJU_BACKEND_URL=http://TU_IP_O_HOST:3000/
+CAT_API_KEY=TU_CLAVE_PERSONAL_THE_CAT_API
+KAIJU_STORE_PASSWORD=TU_CONTRASENA_DE_ALMACEN
+KAIJU_KEY_ALIAS=TU_ALIAS_DE_FIRMA
+KAIJU_KEY_PASSWORD=TU_CONTRASENA_DE_CLAVE
 ```
 
-## Easter Egg – Integración con The Cat API
+La URL base para Retrofit debe terminar en `/`. La configuración HTTP se utiliza para demostraciones académicas; para transmitir credenciales reales se requiere **HTTPS**. Las propiedades del backend y de The Cat API se incorporan a BuildConfig en la compilación: excluirlas de Git no impide que una clave embebida pueda extraerse de un APK.
 
-### Descripción
-
-KaijuApp incorpora una funcionalidad oculta para demostrar el consumo de una API REST externa mediante Retrofit, Kotlin y Jetpack Compose.
-
-Al presionar **10 veces el botón Catálogo** del menú inferior, aparece una ventana que muestra:
-
-- Una imagen aleatoria de un gato.
-- Información de su raza, origen, temperamento y esperanza de vida.
-- Un consejo local de salud felina.
-- La opción **Otro gato**, que permite solicitar una nueva fotografía.
-- La opción **Cerrar**, que permite regresar al catálogo.
-
-### API utilizada
-
-**Nombre:** The Cat API
-
-**Sitio web:** https://thecatapi.com/
-
-**Endpoint principal:**
-
-`GET https://api.thecatapi.com/v1/images/search?limit=1&has_breeds=1&include_breeds=1`
-
-La solicitud utiliza la cabecera `x-api-key` y obtiene una respuesta JSON con fotografías y metadatos de razas.
-
-### Tecnologías y arquitectura
-
-La implementación sigue el patrón MVVM:
-
-| Capa | Archivo | Responsabilidad |
-|---|---|---|
-| Model | `GatoResponse.kt` | Representa la respuesta JSON de la API. |
-| Model | `GatoApi.kt` | Representa los datos utilizados por la interfaz. |
-| Model | `EasterEggEstado.kt` | Define los estados de carga, resultado y error. |
-| Repository | `CatApiService.kt` | Define los endpoints mediante anotaciones Retrofit. |
-| Repository | `CatRepository.kt` | Realiza solicitudes y transforma respuestas. |
-| ViewModel | `EasterEggViewModel.kt` | Controla las diez pulsaciones, solicitudes y estados. |
-| UI | `DialogoEasterEgg.kt` | Muestra fotografías, información y consejos de salud. |
-| Navigation | `AppNavHost.kt` | Detecta la combinación que activa el Easter Egg. |
-
-Se utiliza **Retrofit y Gson** para las respuestas HTTP y JSON, **Kotlin Coroutines** para las operaciones asíncronas, **StateFlow** para el estado observable y **Coil 3** para cargar imágenes.
-
-### Configuración
-
-1. Obtener una API key desde https://thecatapi.com/.
-2. Crear o abrir `local.properties` en la raíz del proyecto.
-3. Agregar la propiedad `CAT_API_KEY=TU_CLAVE_PERSONAL`.
-4. Sincronizar Gradle.
-5. Ejecutar KaijuApp en Android Studio.
-
-`local.properties` está excluido del control de versiones y no debe subirse a GitHub.
-
-La API key se incorpora en `BuildConfig` durante la compilación. Esta solución evita publicar la credencial en el código fuente, aunque no impide extraerla de un APK distribuido.
-
-### Cómo acceder
-
-1. Iniciar sesión con un usuario de prueba.
-2. Abrir la pantalla Catálogo.
-3. Presionar diez veces el botón **Catálogo** del menú inferior.
-4. Esperar la respuesta de The Cat API.
-5. Utilizar **Otro gato** para consultar otra fotografía.
-
-El ViewModel evita solicitudes repetidas durante recomposiciones y conserva temporalmente la última respuesta para reutilizarla cuando corresponda.
-
-### Pruebas
-
-Se implementaron pruebas unitarias en `CatRepositoryTest.kt` para comprobar:
-
-| Prueba | Comportamiento esperado |
-|---|---|
-| `idVacioEsRechazado` | Rechaza un identificador vacío. |
-| `consultaExitosaDevuelveGato` | Convierte una respuesta simulada HTTP 200 en un modelo `GatoApi`. |
-| `falloConexionEsPropagado` | Propaga una excepción de conexión. |
-| `respuestaVaciaEsRechazada` | Rechaza una respuesta sin imágenes. |
-
-Comando para ejecutar las pruebas:
+### Compilar e instalar debug
 
 ```powershell
-.\gradlew.bat :app:testDebugUnitTest --tests "com.example.kaiju.CatRepositoryTest"
+.\gradlew.bat :app:assembleDebug
+.\gradlew.bat :app:installDebug
 ```
 
-Además de estas pruebas automatizadas, se debe comprobar manualmente que el diálogo muestre una fotografía real, presente los errores de conexión y permita reintentar después de recuperar internet.
+## Easter Egg: The Cat API
 
-### Evidencia visual
+1. Iniciar sesión y abrir **Catálogo**.
+2. Presionar **10 veces «Catálogo»** en el menú inferior.
+3. Se abre la **pantalla propia «Sorpresa felina»** (`api-externa`), que no aparece como opción permanente del menú.
+4. La pantalla muestra una fotografía e información de la raza cuando está disponible; **«Otro gato»** solicita otra consulta.
+5. **«Reintentar»** permite repetir una consulta fallida y **«Volver al catálogo»** regresa a inventario.
 
-![Easter Egg de The Cat API en KaijuApp](docs/easter-egg.png)
+Endpoint principal: `GET https://api.thecatapi.com/v1/images/search` con parámetros para recuperar fotografías y datos de razas.
 
-### Consideraciones
+Archivos clave: `CatApiService.kt`, `CatRepository.kt`, `ApiExternaViewModel.kt`, `PantallaApiExterna.kt` y `navigation/AppNavHost.kt`. Usa Retrofit, Gson, StateFlow, corrutinas y Coil. El ViewModel gestiona carga, resultado y error y evita consultas simultáneas.
 
-- Requiere conexión a internet para descargar nuevas fotografías.
-- Los consejos de salud felina están almacenados localmente.
-- La funcionalidad no modifica los productos ni movimientos de inventario.
-- Las fallas de red se manejan sin cerrar inesperadamente la aplicación.
-- La clave de API no se publica en el repositorio.
+**Importante:** la versión actual usa **una pantalla Compose**, no el antiguo `DialogoEasterEgg.kt`.
 
-## Datos
+## Pruebas y cobertura
 
-Todos los productos, usuarios y movimientos son **ficticios** (el caso prohíbe usar datos reales de Kaiju o de personas). Están definidos en `repository/DatosDePrueba.kt` y se siembran en la base SQLite (`kaiju.db`) en el primer arranque; después, todo lo que se cree vive en la BD.
+### Pruebas unitarias
+
+Kotest, JUnit, MockK y coroutines-test para las reglas de inventario, stock, validaciones, filtros, ViewModels y respuestas HTTP.
+
+```powershell
+.\gradlew.bat :app:testDebugUnitTest
+```
+
+Informe: `app/build/reports/tests/testDebugUnitTest/index.html`.
+
+### Pruebas instrumentadas
+
+Pruebas AndroidX en emulador para persistencia Room, transacciones, pantallas, permisos y acciones de usuario.
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest
+```
+
+### Informe JaCoCo combinado
+
+```powershell
+.\gradlew.bat :app:createDebugUnitTestCoverageReport
+.\gradlew.bat :app:createDebugAndroidTestCoverageReport
+.\gradlew.bat :app:jacocoCoberturaLogica
+```
+
+Informe: `app/build/reports/jacoco/coberturaLogica/html/index.html`.
+
+**Último resultado documentado:** **83% de instrucciones** y **72% de ramas**, con **5.780 de 6.948 instrucciones cubiertas**, medido sobre `model`, `viewmodel`, `repository` y `database`.
+
+**Alcance y limitaciones:** este 83% **no es la cobertura global de la aplicación**. La tarea JaCoCo excluye `ui/screen`, `ui/components`, `navigation` y `ui/theme`; las pruebas instrumentadas de UI tienen un informe separado. También se excluye cierto código generado por Room/Gradle. El resultado corresponde a las ejecuciones locales documentadas y puede cambiar al regenerarlo.
+
+Los informes dentro de `app/build` son archivos generados y no suelen subirse a Git; las capturas y reportes pertinentes deben acompañar el informe de testing EFT.
+
+## APK release firmado
+
+El proyecto define `signingConfigs` en `app/build.gradle.kts` y lee las credenciales de firma desde `local.properties`. El archivo JKS esperado es privado:
+
+```text
+entrega/kaiju-firma.jks
+```
+
+**No publicar** el JKS, contraseñas, tokens ni claves privadas. Mantener una copia segura de la clave para futuras versiones.
+
+Compilar:
+
+```powershell
+.\gradlew.bat :app:assembleRelease
+```
+
+Archivo esperado: `app/build/outputs/apk/release/app-release.apk`.
+
+Verificar usando `apksigner.bat` del Android SDK:
+
+```powershell
+& $apksigner verify --verbose --print-certs "app\build\outputs\apk\release\app-release.apk"
+```
+
+La variable `$apksigner` debe contener la ruta real del ejecutable. El verificador debe indicar `Verifies` y al menos un esquema de firma válido.
+
+Puede guardarse una copia en `entrega/Kaiju-release.apk` y comparar los hashes SHA-256 de ambos **archivos APK** para demostrar que la copia es idéntica. Este hash de archivo es distinto de la huella SHA-256 del certificado firmante.
+
+Si existe una versión debug instalada con un certificado distinto, Android puede rechazar la actualización (`INSTALL_FAILED_UPDATE_INCOMPATIBLE`). Desinstalar la versión anterior permite instalar el release, pero **elimina los datos locales de la app en ese dispositivo**.
+
+## Checklist de entrega EFT
+
+- Código fuente completo y commits de ambos integrantes.
+- Backend accesible y versión final funcional.
+- APK release firmado e instalado; evidencia de firma y hashes.
+- Pruebas unitarias e instrumentadas aprobadas, reporte de cobertura y explicación del alcance.
+- Evidencias de login, permisos por rol, CRUD de usuarios, movimientos, persistencia, cámara, alertas y Easter Egg.
+- PDF técnico, informe de testing, video de presentación y enlaces accesibles.
+- Sin secretos ni claves privadas expuestas.
+
+## Repositorios
+
+- [Kaiju Android](https://github.com/VicMarkov/Kaiju)
+- [Kaiju-Backend](https://github.com/josemiguelgit/Kaiju-Backend)
